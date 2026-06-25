@@ -1,0 +1,155 @@
+// DATABASE GIẢ LẬP (MẢNG DỮ LIỆU GỐC)
+const foodDatabase = [
+    { id: 1, name: "Burger Bò Phô Mai Double", price: 89000, category: "burger", desc: "Bò nhập khẩu nướng tảng lửa hồng, double phô mai cheddar.", img: "https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=500" },
+    { id: 2, name: "Pizza Hải Sản Nhiệt Đới", price: 169000, category: "pizza", desc: "Tôm bóc vỏ, mực ống, dứa mọng nước cùng sốt phô mai kéo sợi.", img: "https://images.unsplash.com/photo-1513104890138-7c749659a591?w=500" },
+    { id: 3, name: "Gà Rán Giòn Cay Tỏi Ớt", price: 45000, category: "chicken", desc: "Đùi gà bọc bột chiên xù lắc sốt mắm tỏi ớt cay ngọt Hàn Quốc.", img: "https://images.unsplash.com/photo-1569058242253-92a9c755a0ec?w=500" },
+    { id: 4, name: "Pizza Gà Nướng Nấm", price: 149000, category: "pizza", desc: "Ức gà xé xông khói kết hợp nấm rơm xiên và hành tây chín.", img: "https://images.unsplash.com/photo-1593560708920-61dd98c46a4e?w=500" },
+    { id: 5, name: "Trà Sữa Matcha Trân Châu", price: 39000, category: "drink", desc: "Bột trà xanh Uji Nhật Bản nguyên chất kèm trân châu đen dẻo.", img: "https://images.unsplash.com/photo-1541658016709-82535e94bc69?w=500" },
+    { id: 6, name: "Nước Ép Cam Tươi Nguyên Chất", price: 29000, category: "drink", desc: "Cam sành vắt trực tiếp nguyên chất không đường hóa học.", img: "https://images.unsplash.com/photo-1621506289937-a8e4df240d0b?w=500" }
+];
+
+let cart = [];
+let activeCategory = 'all';
+
+// 1. HÀM HIỂN THỊ DỰ LIỆU RA GIAO DIỆN
+function renderMenu(products) {
+    const container = document.getElementById("menuContainer");
+    if(products.length === 0) {
+        container.innerHTML = `<div style="grid-column: 1/-1; text-align:center; padding:40px; color:#747d8c;">Không tìm thấy món ăn bạn cần tìm...</div>`;
+        return;
+    }
+    
+    container.innerHTML = products.map(item => `
+        <div class="product-card">
+            <img src="${item.img}" alt="${item.name}">
+            <div class="product-info">
+                <h3>${item.name}</h3>
+                <p class="product-desc">${item.desc}</p>
+                <div class="product-footer">
+                    <span class="product-price">${item.price.toLocaleString('vi-VN')}đ</span>
+                    <button class="add-to-cart-btn" onclick="addToCart(${item.id})">Thêm món</button>
+                </div>
+            </div>
+        </div>
+    `).join('');
+}
+
+// Khởi chạy hiển thị kho dữ liệu khi tải trang lần đầu
+renderMenu(foodDatabase);
+
+// 2. BỘ LỌC CATEGORY
+function filterCategory(category, element) {
+    activeCategory = category;
+    // Đổi trạng thái active cho nút bấm
+    document.querySelectorAll('.category-card').forEach(btn => btn.classList.remove('active'));
+    element.classList.add('active');
+    
+    executeFilterAndSearch();
+}
+
+// 3. TÌM KIẾM THEO TÊN (REALTIME)
+function searchFood() {
+    executeFilterAndSearch();
+}
+
+// Hàm lõi xử lý kết hợp cả lọc và tìm kiếm cùng lúc
+function executeFilterAndSearch() {
+    const keyword = document.getElementById("searchInput").value.toLowerCase().trim();
+    let result = foodDatabase;
+
+    if (activeCategory !== 'all') {
+        result = result.filter(food => food.category === activeCategory);
+    }
+    if (keyword) {
+        result = result.filter(food => food.name.toLowerCase().includes(keyword));
+    }
+    renderMenu(result);
+}
+
+// 4. LOGIC GIỎ HÀNG NÂNG CAO
+function addToCart(id) {
+    const targetFood = foodDatabase.find(item => item.id === id);
+    const existingItem = cart.find(item => item.id === id);
+
+    if (existingItem) {
+        existingItem.quantity++;
+    } else {
+        cart.push({ ...targetFood, quantity: 1 });
+    }
+    updateCartDOM();
+}
+
+function updateQuantity(id, change) {
+    const item = cart.find(product => product.id === id);
+    if (!item) return;
+
+    item.quantity += change;
+    if (item.quantity <= 0) {
+        cart = cart.filter(product => product.id !== id); // Xóa khỏi giỏ nếu số lượng về 0
+    }
+    updateCartDOM();
+}
+
+function updateCartDOM() {
+    // Đếm tổng số lượng món
+    const totalQty = cart.reduce((total, item) => total + item.quantity, 0);
+    document.getElementById("cart-count").innerText = totalQty;
+
+    const cartItemsContainer = document.getElementById("cartItemsContainer");
+    
+    if (cart.length === 0) {
+        cartItemsContainer.innerHTML = `<p class="empty-msg">Giỏ hàng trống rỗng...</p>`;
+        document.getElementById("totalPrice").innerText = "0đ";
+        document.getElementById("finalPrice").innerText = "0đ";
+        return;
+    }
+
+    let subTotal = 0;
+    cartItemsContainer.innerHTML = cart.map(item => {
+        const itemCost = item.price * item.quantity;
+        subTotal += itemCost;
+        return `
+            <div class="cart-item">
+                <img src="${item.img}" alt="${item.name}">
+                <div class="cart-item-info">
+                    <h4>${item.name}</h4>
+                    <p>${item.price.toLocaleString('vi-VN')}đ</p>
+                    <div class="quantity-controls">
+                        <button class="qty-btn" onclick="updateQuantity(${item.id}, -1)">-</button>
+                        <span>${item.quantity}</span>
+                        <button class="qty-btn" onclick="updateQuantity(${item.id}, 1)">+</button>
+                    </div>
+                </div>
+            </div>
+        `;
+    }).join('');
+
+    const shipping = 15000; // Phí ship mặc định cố định
+    document.getElementById("totalPrice").innerText = subTotal.toLocaleString('vi-VN') + "đ";
+    document.getElementById("finalPrice").innerText = (subTotal + shipping).toLocaleString('vi-VN') + "đ";
+}
+
+// 5. ĐÓNG MỞ SIDEBAR GIỎ HÀNG
+function toggleCart(open) {
+    const sidebar = document.getElementById("cartSidebar");
+    const overlay = document.getElementById("cartOverlay");
+    if(open) {
+        sidebar.classList.add("open");
+        overlay.style.display = "block";
+    } else {
+        sidebar.classList.remove("open");
+        overlay.style.display = "none";
+    }
+}
+
+// 6. THANH TOÁN ĐƠN HÀNG
+function processCheckout() {
+    if (cart.length === 0) {
+        alert("Giỏ hàng của bạn đang trống! Hãy thêm món trước khi thanh toán.");
+        return;
+    }
+    alert("🎉 Đặt hàng thành công! Đơn hàng của bạn đã được gửi đến hệ thống nhà bếp.");
+    cart = []; // Làm sạch giỏ hàng sau khi thanh toán
+    updateCartDOM();
+    toggleCart(false);
+}
